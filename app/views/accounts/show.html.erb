@@ -1,0 +1,63 @@
+<% content_for :title, @account.name %>
+
+<div class="split">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>资料</h2>
+      <div class="inline-actions">
+        <%= link_to "编辑", edit_account_path(@account), class: "btn", data: { size: "sm" } %>
+        <%= link_to "签发新授权", new_license_path(account_id: @account.id), class: "btn", data: { tone: "primary", size: "sm" } %>
+      </div>
+    </div>
+    <dl class="facts">
+      <dt>状态</dt>
+      <dd>
+        <span class="badge" data-state="<%= @account.status %>">
+          <%= { "active" => "正常", "suspended" => "已停机", "archived" => "已归档" }[@account.status] %>
+        </span>
+        <% if @account.suspends_licenses? %>
+          <span class="dim small">名下授权全部停用</span>
+        <% end %>
+      </dd>
+      <dt>邮箱</dt><dd class="mono"><%= @account.email %></dd>
+      <dt>公司</dt><dd><%= @account.company.presence || "—" %></dd>
+      <dt>创建</dt><dd class="dim"><%= format_time(@account.created_at) %></dd>
+      <% if @account.note.present? %>
+        <dt>备注</dt><dd><%= @account.note %></dd>
+      <% end %>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>授权</h2></div>
+    <% if @licenses.empty? %>
+      <p class="empty">这个客户还没有授权码。</p>
+    <% else %>
+      <table class="table">
+        <thead><tr><th>授权码</th><th>套餐</th><th>状态</th><th>到期</th></tr></thead>
+        <tbody>
+          <% @licenses.each do |license| %>
+            <tr>
+              <td><%= link_to license.masked_key, license_path(license), class: "link mono" %></td>
+              <td><span class="tag"><%= license.plan.name %></span></td>
+              <td><span class="badge" data-state="<%= license.state %>"><%= license.state_label %></span></td>
+              <td class="mono dim"><%= format_date(license.expires_at) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>最近操作</h2>
+    <%= link_to "全部记录 →", events_path(account_id: @account.id), class: "link" %>
+  </div>
+  <% if @events.empty? %>
+    <p class="empty">还没有操作记录。</p>
+  <% else %>
+    <%= render "shared/event_table", events: @events %>
+  <% end %>
+</section>

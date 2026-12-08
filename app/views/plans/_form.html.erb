@@ -1,0 +1,62 @@
+<%= form_with model: plan, class: "form form-narrow" do |form| %>
+  <% if plan.errors.any? %>
+    <div class="flash" data-tone="danger">
+      <% plan.errors.full_messages.each do |message| %><div><%= message %></div><% end %>
+    </div>
+  <% end %>
+
+  <div class="form-grid">
+    <label class="form-row">
+      <span>套餐码 <em>必填</em></span>
+      <%= form.text_field :code, required: true, placeholder: "pro（小写字母/数字/下划线）" %>
+    </label>
+    <label class="form-row">
+      <span>显示名 <em>必填</em></span>
+      <%= form.text_field :name, required: true, placeholder: "专业版" %>
+    </label>
+  </div>
+
+  <fieldset class="form-group">
+    <legend>默认功能位</legend>
+    <div class="checkbox-grid">
+      <% Plan::DEFAULT_FEATURES.each do |key| %>
+        <label class="checkbox">
+          <%= check_box_tag "plan[features][#{key}]", "1", plan.normalized_features[key], id: "plan_features_#{key}" %>
+          <%= plan_feature_label(key) %>
+        </label>
+      <% end %>
+    </div>
+  </fieldset>
+
+  <div class="form-grid">
+    <label class="form-row">
+      <span>并发上限</span>
+      <%= form.number_field :max_concurrent, min: 1, required: true %>
+    </label>
+    <label class="form-row">
+      <span>镜头上限</span>
+      <%= form.number_field :max_shots, min: 1, required: true %>
+    </label>
+    <label class="form-row">
+      <span>默认时长（天）</span>
+      <%= form.number_field :duration_days, min: 1, required: true %>
+    </label>
+    <label class="form-row">
+      <span>默认积分</span>
+      <%= form.number_field :credits, min: 0 %>
+    </label>
+  </div>
+
+  <label class="checkbox">
+    <%= form.check_box :active %> 启用（不启用则新授权选不到）
+  </label>
+
+  <div class="form-actions">
+    <%= form.submit plan.persisted? ? "保存" : "创建套餐", class: "btn", data: { tone: "primary" } %>
+    <%= link_to "取消", plans_path, class: "btn", data: { tone: "ghost" } %>
+    <% if plan.persisted? %>
+      <%= button_to "删除", plan_path(plan), method: :delete, class: "btn", data: { tone: "danger" },
+                    onclick: "return confirm('删除套餐？下面还有授权时会失败。')" %>
+    <% end %>
+  </div>
+<% end %>

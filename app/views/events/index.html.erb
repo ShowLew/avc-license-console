@@ -1,0 +1,23 @@
+<% content_for :title, "操作记录" %>
+
+<form class="filters" method="get" action="<%= events_path %>">
+  <select name="kind">
+    <option value="">全部事件</option>
+    <% LicenseEvent::KINDS.each do |kind| %>
+      <option value="<%= kind %>" <%= "selected" if params[:kind] == kind %>>
+        <%= LicenseEvent.new(kind: kind).label %>（<%= @kind_counts[kind] || 0 %>）
+      </option>
+    <% end %>
+  </select>
+  <button type="submit" class="btn">筛选</button>
+  <% if params[:kind].present? %>
+    <%= link_to "清除", events_path, class: "link" %>
+  <% end %>
+</form>
+
+<% if @page[:records].empty? %>
+  <p class="empty">没有记录。</p>
+<% else %>
+  <%= render "shared/event_table", events: @page[:records] %>
+  <%= render "shared/pagination", page: @page %>
+<% end %>

@@ -1,0 +1,50 @@
+<% content_for :title, "客户" %>
+<% content_for :actions do %>
+  <%= link_to "新建客户", new_account_path, class: "btn", data: { tone: "primary", size: "sm" } %>
+<% end %>
+
+<form class="filters" method="get" action="<%= accounts_path %>">
+  <input type="search" name="q" value="<%= params[:q] %>" placeholder="按名称 / 邮箱 / 公司搜索">
+  <select name="status">
+    <option value="">全部状态</option>
+    <% Account::STATUSES.each do |status| %>
+      <option value="<%= status %>" <%= "selected" if params[:status] == status %>>
+        <%= { "active" => "正常", "suspended" => "已停机", "archived" => "已归档" }[status] %>
+      </option>
+    <% end %>
+  </select>
+  <button type="submit" class="btn">筛选</button>
+  <% if params[:q].present? || params[:status].present? %>
+    <%= link_to "清除", accounts_path, class: "link" %>
+  <% end %>
+</form>
+
+<% if @page[:records].empty? %>
+  <p class="empty">没有匹配的客户。</p>
+<% else %>
+  <table class="table">
+    <thead>
+      <tr><th>客户</th><th>邮箱</th><th>状态</th><th>授权</th><th>创建</th><th></th></tr>
+    </thead>
+    <tbody>
+      <% @page[:records].each do |account| %>
+        <tr>
+          <td>
+            <%= link_to account.name, account_path(account), class: "link" %>
+            <% if account.company.present? %><div class="dim small"><%= account.company %></div><% end %>
+          </td>
+          <td class="dim"><%= account.email %></td>
+          <td>
+            <span class="badge" data-state="<%= account.status %>">
+              <%= { "active" => "正常", "suspended" => "已停机", "archived" => "已归档" }[account.status] %>
+            </span>
+          </td>
+          <td class="dim"><%= account.license_summary %></td>
+          <td class="dim mono"><%= format_date(account.created_at) %></td>
+          <td class="num"><%= link_to "详情", account_path(account), class: "link" %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <%= render "shared/pagination", page: @page %>
+<% end %>

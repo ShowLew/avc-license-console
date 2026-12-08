@@ -1,0 +1,27 @@
+# MySQL 5.7（服务器上那台）与 8.x 都可用。
+default: &default
+  adapter: mysql2
+  encoding: utf8mb4
+  collation: utf8mb4_unicode_ci
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  host: <%= ENV.fetch("DATABASE_HOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("DATABASE_PORT", 3306) %>
+  username: <%= ENV.fetch("DATABASE_USERNAME", "root") %>
+  password: <%= ENV.fetch("DATABASE_PASSWORD", "") %>
+  variables:
+    # 令牌是签名的 JSON，主键用 bigint；这里只把会话的严格模式说清楚。
+    sql_mode: "STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,ERROR_FOR_DIVISION_BY_ZERO"
+
+development:
+  <<: *default
+  database: <%= ENV.fetch("DATABASE_NAME", "avc_license_console_development") %>
+
+test:
+  <<: *default
+  database: <%= ENV.fetch("DATABASE_NAME_TEST", "avc_license_console_test") %>
+
+production:
+  <<: *default
+  database: <%= ENV.fetch("DATABASE_NAME", "avc_license_console_production") %>
+  username: <%= ENV.fetch("DATABASE_USERNAME", "avc_license") %>
+  password: <%= ENV.fetch("DATABASE_PASSWORD", "") %>

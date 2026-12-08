@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <title><%= content_for(:title).presence || "AI 视频画布 · 授权后台" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag "application" %>
+  </head>
+
+  <body class="<%= content_for(:body_class) %>">
+    <div class="shell">
+      <% unless content_for?(:no_sidebar) %>
+        <aside class="sidebar">
+          <div class="brand">
+            <span class="brand-mark">◈</span>
+            <span class="brand-text">
+              <strong>授权后台</strong>
+              <small>AI 视频画布</small>
+            </span>
+          </div>
+
+          <nav class="nav">
+            <%= link_to "概览", dashboard_path, class: nav_link_class("dashboard") %>
+            <%= link_to "客户", accounts_path, class: nav_link_class("accounts") %>
+            <%= link_to "授权", licenses_path, class: nav_link_class("licenses") %>
+            <%= link_to "套餐", plans_path, class: nav_link_class("plans") %>
+            <%= link_to "操作记录", events_path, class: nav_link_class("events") %>
+            <%= link_to "API 文档", api_docs_path, class: nav_link_class("pages") %>
+          </nav>
+
+          <div class="sidebar-foot">
+            <% if signed_in? %>
+              <div class="who">
+                <span class="who-avatar"><%= current_admin.display_name.first.upcase %></span>
+                <span class="who-text">
+                  <strong><%= current_admin.display_name %></strong>
+                  <small><%= current_admin.email %></small>
+                </span>
+              </div>
+              <%= button_to "退出", logout_path, method: :delete, class: "btn", data: { tone: "ghost" } %>
+            <% end %>
+          </div>
+        </aside>
+      <% end %>
+
+      <main class="main">
+        <header class="topbar">
+          <h1><%= content_for(:heading).presence || content_for(:title).presence || "概览" %></h1>
+          <div class="topbar-actions"><%= yield :actions %></div>
+        </header>
+
+        <% flash.each do |tone, message| %>
+          <% next if message.blank? %>
+          <div class="flash" data-tone="<%= tone == "alert" ? "danger" : "ok" %>">
+            <%= message %>
+          </div>
+        <% end %>
+
+        <%= yield %>
+      </main>
+    </div>
+  </body>
+</html>

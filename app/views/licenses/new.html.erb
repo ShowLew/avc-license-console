@@ -1,0 +1,3 @@
+<% content_for :title, "签发授权" %>
+<p class="note">签发后会显示一次完整授权码 —— 库里只存摘要，之后只能换码，查不回来。</p>
+<%= render "form", license: @license, accounts: @accounts %>

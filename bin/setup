@@ -1,0 +1,44 @@
+#!/usr/bin/env ruby
+# 一条命令把开发环境准备好：依赖 → 数据库 → 种子 → 密钥自检。
+#
+# 幂等，随时可重跑。缺私钥时会明确告诉你该设哪个环境变量，而不是等到插件
+# 报「令牌验签失败」再回头查。
+require "fileutils"
+
+APP_ROOT = File.expand_path("..", __dir__)
+
+def system!(*args)
+  system(*args, exception: true)
+end
+
+FileUtils.chdir APP_ROOT do
+  puts "== 依赖 =="
+  system("bundle check") || system!("bundle install")
+
+  puts "\n== 环境变量 =="
+  unless ENV["DATABASE_PASSWORD"].present? || ENV["DATABASE_URL"].present?
+    puts "  提示：没设 DATABASE_PASSWORD。如果本机 MySQL 的 root 没有口令，可以忽略。"
+  end
+
+  puts "\n== 数据库 =="
+  system! "bin/rails db:prepare"
+
+  puts "\n== 套餐 / 管理员 / 样例数据 =="
+  system! "bin/rails db:seed"
+
+  puts "\n== 密钥自检 =="
+  system("bin/rails signer:check")
+
+  puts "\n== 清理临时文件 =="
+  system! "bin/rails log:clear tmp:clear"
+
+  puts <<~DONE
+
+    好了。起服务：
+
+      bin/rails server
+
+    然后打开 http://127.0.0.1:3000
+    默认管理员：admin@example.com / please-change-me（生产环境会强制要求 AVC_ADMIN_PASSWORD）
+  DONE
+end

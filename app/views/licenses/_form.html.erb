@@ -1,0 +1,64 @@
+<%= form_with model: license, class: "form form-narrow" do |form| %>
+  <% if license.errors.any? %>
+    <div class="flash" data-tone="danger">
+      <% license.errors.full_messages.each do |message| %><div><%= message %></div><% end %>
+    </div>
+  <% end %>
+
+  <label class="form-row">
+    <span>客户 <em>必填</em></span>
+    <%= form.collection_select :account_id, accounts, :id, ->(account) { "#{account.name} <#{account.email}>" },
+                               { include_blank: "选择客户" }, required: true %>
+  </label>
+
+  <label class="form-row">
+    <span>套餐 <em>必填</em></span>
+    <%= form.collection_select :plan_id, Plan.active.ordered, :id,
+                               ->(plan) { "#{plan.name}（#{plan.code}）· 并发 #{plan.max_concurrent} · 上限 #{plan.max_shots} 镜头" },
+                               {}, required: true %>
+  </label>
+
+  <label class="form-row">
+    <span>到期时间 <em>必填</em></span>
+    <%= form.datetime_local_field :expires_at, required: true, value: license.expires_at&.strftime("%Y-%m-%dT%H:%M") %>
+  </label>
+
+  <fieldset class="form-group">
+    <legend>功能位覆盖 <small class="dim">留「跟随套餐」即用套餐默认值</small></legend>
+    <% Plan::DEFAULT_FEATURES.each do |key| %>
+      <label class="form-row form-row-inline">
+        <span><%= plan_feature_label(key) %></span>
+        <select name="license[features_override][<%= key %>]">
+          <option value="" <%= "selected" if feature_override_value(license, key).empty? %>>跟随套餐</option>
+          <option value="1" <%= "selected" if feature_override_value(license, key) == "1" %>>强制开启</option>
+          <option value="0" <%= "selected" if feature_override_value(license, key) == "0" %>>强制关闭</option>
+        </select>
+      </label>
+    <% end %>
+  </fieldset>
+
+  <div class="form-grid">
+    <label class="form-row">
+      <span>并发上限</span>
+      <%= form.number_field :max_concurrent, min: 1, placeholder: "跟随套餐" %>
+    </label>
+    <label class="form-row">
+      <span>镜头上限</span>
+      <%= form.number_field :max_shots, min: 1, placeholder: "跟随套餐" %>
+    </label>
+    <label class="form-row">
+      <span>积分余额</span>
+      <%= form.number_field :credits_remaining, min: 0, value: license.credits_remaining || 0 %>
+    </label>
+  </div>
+
+  <label class="form-row">
+    <span>备注</span>
+    <%= form.text_area :notes, rows: 2, placeholder: "内部备注，不会下发给插件" %>
+  </label>
+
+  <div class="form-actions">
+    <%= form.submit license.persisted? ? "保存" : "签发", class: "btn", data: { tone: "primary" } %>
+    <%= link_to "取消", license.persisted? ? license_path(license) : licenses_path, class: "btn", data: { tone: "ghost" } %>
+  </div>
+<% end %>

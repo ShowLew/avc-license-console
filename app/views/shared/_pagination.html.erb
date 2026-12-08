@@ -1,0 +1,13 @@
+<% if page[:pages] > 1 %>
+  <nav class="pagination">
+    <span class="dim">共 <%= page[:total] %> 条，第 <%= page[:page] %> / <%= page[:pages] %> 页</span>
+    <span class="pagination-links">
+      <% if page[:page] > 1 %>
+        <%= link_to "上一页", url_for(request.query_parameters.merge(page: page[:page] - 1)), class: "btn", data: { size: "sm" } %>
+      <% end %>
+      <% if page[:page] < page[:pages] %>
+        <%= link_to "下一页", url_for(request.query_parameters.merge(page: page[:page] + 1)), class: "btn", data: { size: "sm" } %>
+      <% end %>
+    </span>
+  </nav>
+<% end %>

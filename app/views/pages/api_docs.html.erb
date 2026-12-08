@@ -1,0 +1,100 @@
+<% content_for :title, "API 文档" %>
+
+<p class="note">
+  插件（<code class="mono">ai-video-canvas</code>）只调用下面这几个端点。契约与插件
+  <code class="mono">src/license.ts</code> 里的 <code class="mono">verifyToken</code> 一一对应，
+  改任何字段都会让插件验签失败。
+</p>
+
+<section class="panel">
+  <div class="panel-head"><h2><span class="method" data-method="post">POST</span> /v1/verify</h2></div>
+  <p class="note">插件用它把授权码换成令牌。令牌 6 小时复核一次（<code class="mono">licenseCheckHours</code>）。</p>
+
+  <h3>请求</h3>
+  <pre class="code">{
+  "key": "AVC-7QK2-M9XB-4TZN",
+  "product": "ai-video-canvas",
+  "force": false
+}</pre>
+
+  <h3>成功响应 <span class="badge" data-state="active">200</span></h3>
+  <pre class="code">{
+  "token": "eyJ2IjoxLCJzdWIiOiLmna3…",   // base64url(JSON).base64url(Ed25519 签名)
+  "exp": 1799329409464,
+  "plan": "pro",
+  "features": {
+    "storyboard": true, "assets": true, "generate": true,
+    "timeline": true, "reverseParse": true, "routing": true
+  },
+  "maxConcurrent": 4,
+  "maxShots": 2000,
+  "credits": 0,
+  "expired": false
+}</pre>
+
+  <h3>错误响应</h3>
+  <table class="table">
+    <thead><tr><th class="num">状态码</th><th>error</th><th>什么时候</th></tr></thead>
+    <tbody>
+      <tr><td class="num mono">400</td><td class="mono">missing-key</td><td>授权码为空</td></tr>
+      <tr><td class="num mono">401</td><td class="mono">unknown-key</td><td>库里没有这枚码（不区分格式错和不存在）</td></tr>
+      <tr><td class="num mono">403</td><td class="mono">revoked</td><td>已撤销</td></tr>
+      <tr><td class="num mono">403</td><td class="mono">suspended</td><td>所属客户被停机</td></tr>
+      <tr><td class="num mono">415</td><td class="mono">unsupported-media-type</td><td>请求不是 <code class="mono">application/json</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <strong>到期不是错误。</strong>
+    到期的授权仍然返回 <code class="mono">200</code>，只是令牌里的 <code class="mono">exp</code> 已经过去。
+    插件据此进入宽限期（功能照常，并发压到 1），宽限期结束才真正关掉。这是产品决定：
+    创作者最怕的是剪到一半被锁死。
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2><span class="method" data-method="get">GET</span> /v1/health</h2></div>
+  <pre class="code">{ "ok": true, "product": "ai-video-canvas", "time": 1796737415 }</pre>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2><span class="method" data-method="get">GET</span> /v1/public-key</h2></div>
+  <p class="note">核对服务器私钥与插件内置公钥是否配对。不含任何秘密。</p>
+  <pre class="code">{
+  "algorithm": "ed25519",
+  "publicKey": "-----BEGIN PUBLIC KEY-----\n…\n-----END PUBLIC KEY-----"
+}</pre>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>令牌负载</h2></div>
+  <p class="note">服务器签的就是这段 JSON（不压缩、无空格）。插件本地验签后按这里的字段判断。</p>
+  <table class="table">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">v</td><td>整数</td><td>载荷版本，当前为 1</td></tr>
+      <tr><td class="mono">sub</td><td>字符串</td><td>客户名，仅展示</td></tr>
+      <tr><td class="mono">plan</td><td>字符串</td><td>套餐码</td></tr>
+      <tr><td class="mono">exp</td><td>整数</td><td><strong>毫秒</strong>时间戳（JS 的 <code class="mono">Date.now()</code> 口径）</td></tr>
+      <tr><td class="mono">iat</td><td>整数</td><td>签发时间（毫秒）</td></tr>
+      <tr><td class="mono">features</td><td>对象</td><td>六个功能位，缺的键一律当 false</td></tr>
+      <tr><td class="mono">maxConcurrent</td><td>整数</td><td>并发上限</td></tr>
+      <tr><td class="mono">maxShots</td><td>整数</td><td>镜头上限</td></tr>
+      <tr><td class="mono">credits</td><td>整数</td><td>积分余额</td></tr>
+      <tr><td class="mono">jti</td><td>字符串</td><td>令牌 id（对应授权的 jti）</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>curl 示例</h2></div>
+  <pre class="code">curl -s -X POST https://license.example.com/v1/verify \
+  -H 'Content-Type: application/json' \
+  -d '{"key":"AVC-7QK2-M9XB-4TZN"}' | jq .
+
+# 自己核对签名密钥
+curl -s https://license.example.com/v1/public-key | jq -r .publicKey
+
+# 健康检查
+curl -s https://license.example.com/v1/health</pre>
+</section>

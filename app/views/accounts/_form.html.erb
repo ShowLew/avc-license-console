@@ -1,0 +1,33 @@
+<%= form_with model: account, class: "form form-narrow" do |form| %>
+  <% if account.errors.any? %>
+    <div class="flash" data-tone="danger">
+      <% account.errors.full_messages.each do |message| %><div><%= message %></div><% end %>
+    </div>
+  <% end %>
+
+  <label class="form-row">
+    <span>客户名称 <em>必填</em></span>
+    <%= form.text_field :name, required: true, placeholder: "杭州光年动画" %>
+  </label>
+  <label class="form-row">
+    <span>联系邮箱 <em>必填</em></span>
+    <%= form.email_field :email, required: true, placeholder: "studio@example.com" %>
+  </label>
+  <label class="form-row">
+    <span>公司</span>
+    <%= form.text_field :company, placeholder: "可留空" %>
+  </label>
+  <label class="form-row">
+    <span>状态</span>
+    <%= form.select :status, [["正常", "active"], ["已停机（名下授权全部停用）", "suspended"], ["已归档", "archived"]] %>
+  </label>
+  <label class="form-row">
+    <span>备注</span>
+    <%= form.text_area :note, rows: 3, placeholder: "例如：通过微信联系、开票信息等" %>
+  </label>
+
+  <div class="form-actions">
+    <%= form.submit account.persisted? ? "保存" : "创建客户", class: "btn", data: { tone: "primary" } %>
+    <%= link_to "取消", account.persisted? ? account_path(account) : accounts_path, class: "btn", data: { tone: "ghost" } %>
+  </div>
+<% end %>

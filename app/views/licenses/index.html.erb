@@ -1,0 +1,49 @@
+<% content_for :title, "授权" %>
+<% content_for :actions do %>
+  <%= link_to "签发授权", new_license_path, class: "btn", data: { tone: "primary", size: "sm" } %>
+<% end %>
+
+<div class="tabs">
+  <% [["all", "全部"], ["active", "有效"], ["expired", "已到期"], ["revoked", "已撤销"], ["suspended", "已停机"]].each do |key, label| %>
+    <%= link_to "#{label} <span class=\"count\">#{@state_counts[key]}</span>".html_safe,
+                licenses_path(state: (key == "all" ? nil : key), q: params[:q]),
+                class: "tab #{params[:state].to_s == key || (params[:state].blank? && key == 'all') ? 'is-active' : ''}" %>
+  <% end %>
+</div>
+
+<form class="filters" method="get" action="<%= licenses_path %>">
+  <input type="hidden" name="state" value="<%= params[:state] %>">
+  <input type="search" name="q" value="<%= params[:q] %>" placeholder="按客户名 / 邮箱 / 授权码尾号搜索">
+  <button type="submit" class="btn">搜索</button>
+  <% if params[:q].present? %>
+    <%= link_to "清除", licenses_path(state: params[:state]), class: "link" %>
+  <% end %>
+</form>
+
+<% if @page[:records].empty? %>
+  <p class="empty">没有匹配的授权。</p>
+<% else %>
+  <table class="table">
+    <thead>
+      <tr><th>客户</th><th>授权码</th><th>套餐</th><th>状态</th><th>到期</th><th class="num">剩余</th><th class="num">校验</th></tr>
+    </thead>
+    <tbody>
+      <% @page[:records].each do |license| %>
+        <tr>
+          <td><%= link_to license.account.name, license_path(license), class: "link" %></td>
+          <td class="mono dim"><%= license.masked_key %></td>
+          <td><span class="tag"><%= license.plan.name %></span></td>
+          <td><span class="badge" data-state="<%= license.state %>"><%= license.state_label %></span></td>
+          <td class="mono dim"><%= format_date(license.expires_at) %></td>
+          <td class="num">
+            <span class="badge" data-state="<%= license.state == 'active' ? (license.days_left <= 7 ? 'expired' : 'active') : license.state %>">
+              <%= license.days_left %> 天
+            </span>
+          </td>
+          <td class="num dim"><%= license.verify_count %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <%= render "shared/pagination", page: @page %>
+<% end %>

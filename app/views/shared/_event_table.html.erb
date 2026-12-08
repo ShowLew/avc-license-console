@@ -1,0 +1,23 @@
+<table class="table">
+  <thead>
+    <tr><th>时间</th><th>事件</th><th>授权</th><th>操作人</th><th>说明</th></tr>
+  </thead>
+  <tbody>
+    <% events.each do |event| %>
+      <tr>
+        <td class="mono dim"><%= format_time(event.created_at) %></td>
+        <td><span class="dot" data-kind="<%= event.kind %>"></span><%= event.label %></td>
+        <td>
+          <% if event.license %>
+            <%= link_to event.license.masked_key, license_path(event.license), class: "link mono" %>
+            <span class="dim small"><%= event.license.account.name if event.license.account %></span>
+          <% else %>
+            <span class="dim">—</span>
+          <% end %>
+        </td>
+        <td class="dim"><%= event.actor&.display_name || "系统" %></td>
+        <td class="dim"><%= event.note.presence || "—" %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

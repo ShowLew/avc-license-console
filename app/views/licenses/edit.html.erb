@@ -1,0 +1,2 @@
+<% content_for :title, "编辑授权 #{@license.masked_key}" %>
+<%= render "form", license: @license, accounts: @accounts.presence || Account.order(:name) %>

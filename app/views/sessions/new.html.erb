@@ -1,0 +1,32 @@
+<div class="login-card">
+  <div class="login-brand">
+    <span class="brand-mark">◈</span>
+    <h1>AI 视频画布 · 授权后台</h1>
+    <p>管理注册用户、套餐与授权码</p>
+  </div>
+
+  <% if flash[:alert].present? %>
+    <div class="flash" data-tone="danger"><%= flash[:alert] %></div>
+  <% end %>
+  <% if flash[:notice].present? %>
+    <div class="flash" data-tone="ok"><%= flash[:notice] %></div>
+  <% end %>
+
+  <%= form_with url: login_path, method: :post, class: "form" do |form| %>
+    <label class="form-row">
+      <span>邮箱</span>
+      <%= form.email_field :email, required: true, autofocus: true, autocomplete: "username",
+                           placeholder: "admin@example.com", value: params[:email] %>
+    </label>
+    <label class="form-row">
+      <span>口令</span>
+      <%= form.password_field :password, required: true, autocomplete: "current-password", placeholder: "••••••••" %>
+    </label>
+    <%= form.submit "登录", class: "btn", data: { tone: "primary", size: "lg" } %>
+  <% end %>
+
+  <p class="login-note">
+    首次部署请用 <code class="mono">AVC_ADMIN_EMAIL</code> / <code class="mono">AVC_ADMIN_PASSWORD</code>
+    运行 <code class="mono">bin/rails db:seed</code> 创建管理员。
+  </p>
+</div>

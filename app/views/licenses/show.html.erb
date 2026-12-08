@@ -1,0 +1,121 @@
+<% content_for :title, "授权 #{@license.masked_key}" %>
+<% content_for :actions do %>
+  <%= link_to "编辑", edit_license_path(@license), class: "btn", data: { size: "sm" } %>
+<% end %>
+
+<% if flash[:plain_key].present? %>
+  <div class="card-key">
+    <h2>这串授权码只显示这一次</h2>
+    <p class="mono card-key-value"><%= flash[:plain_key] %></p>
+    <p class="note">复制给客户，粘贴进插件的「授权」页。库里只有 <code class="mono">sha256</code> 摘要，丢了只能换码。</p>
+  </div>
+<% end %>
+
+<div class="split">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>状态</h2>
+      <span class="badge" data-state="<%= @license.state %>"><%= @license.state_label %></span>
+    </div>
+    <dl class="facts">
+      <dt>客户</dt>
+      <dd><%= link_to @license.account.name, account_path(@license.account), class: "link" %></dd>
+      <dt>授权码</dt><dd class="mono"><%= @license.masked_key %></dd>
+      <dt>套餐</dt><dd><span class="tag"><%= @license.plan.name %></span> <span class="dim small"><%= @license.plan.code %></span></dd>
+      <dt>到期</dt>
+      <dd>
+        <%= format_time(@license.expires_at) %>
+        <span class="badge" data-state="<%= @license.days_left <= 7 ? 'expired' : 'active' %>"><%= @license.days_left %> 天</span>
+      </dd>
+      <dt>并发 / 镜头</dt><dd><%= @license.effective_max_concurrent %> / <%= @license.effective_max_shots %></dd>
+      <dt>积分余额</dt><dd><%= @license.credits_remaining %></dd>
+      <dt>最近校验</dt><dd class="dim"><%= @license.last_verified_at ? "#{format_time(@license.last_verified_at)}（共 #{@license.verify_count} 次）" : "从未" %></dd>
+      <% if @license.revoked_at %>
+        <dt>撤销于</dt><dd class="dim"><%= format_time(@license.revoked_at) %> · <%= @license.revoke_reason %></dd>
+      <% end %>
+      <% if @license.notes.present? %>
+        <dt>备注</dt><dd><%= @license.notes %></dd>
+      <% end %>
+    </dl>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><h2>自检</h2></div>
+    <p class="note">下面这枚令牌就是插件此刻会拿到的内容（每次生成都不同，因为 <code class="mono">iat</code> 在变）。</p>
+    <dl class="facts">
+      <dt>本地验签</dt>
+      <dd><%= @self_verified ? "✅ 通过" : "❌ 失败" %></dd>
+      <dt>插件内置公钥</dt>
+      <dd><%= @plugin_verified.nil? ? "（没有插件公钥文件，跳过）" : (@plugin_verified ? "✅ 通过" : "❌ 不匹配") %></dd>
+      <dt>签名密钥来源</dt><dd class="mono small dim"><%= SigningKey.source %></dd>
+    </dl>
+    <details class="details">
+      <summary>令牌负载</summary>
+      <pre class="code"><%= JSON.pretty_generate(@preview.payload) %></pre>
+    </details>
+    <details class="details">
+      <summary>完整令牌</summary>
+      <pre class="code break"><%= @preview.token %></pre>
+    </details>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2>操作</h2></div>
+  <div class="action-bar">
+    <%= form_with url: renew_license_path(@license), method: :post, class: "inline-form" do |form| %>
+      <span class="dim small">续期</span>
+      <%= form.number_field :days, value: @license.plan.duration_days, min: 1, class: "input-inline" %>
+      <span class="dim small">天</span>
+      <%= form.submit "续期", class: "btn", data: { tone: "primary", size: "sm" } %>
+    <% end %>
+
+    <span class="action-sep"></span>
+
+    <% if @license.state == "revoked" %>
+      <%= button_to "恢复", restore_license_path(@license), method: :post, class: "btn", data: { size: "sm" } %>
+    <% else %>
+      <%= form_with url: revoke_license_path(@license), method: :post, class: "inline-form" do |form| %>
+        <%= form.text_field :reason, placeholder: "撤销原因（可空）", class: "input-inline" %>
+        <%= form.submit "撤销", class: "btn", data: { tone: "danger", size: "sm" },
+                        onclick: "return confirm('撤销后插件下次复核就会失效，确定？')" %>
+      <% end %>
+    <% end %>
+
+    <%= button_to "换码", rotate_key_license_path(@license), method: :post, class: "btn", data: { size: "sm" },
+                  onclick: "return confirm('换码会让旧码立即失效，确定？')" %>
+    <%= button_to "删除", license_path(@license), method: :delete, class: "btn", data: { tone: "danger", size: "sm" },
+                  onclick: "return confirm('删除不可恢复，确定？')" %>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>激活来源</h2></div>
+  <% if @activations.empty? %>
+    <p class="empty">插件还没来校验过。</p>
+  <% else %>
+    <table class="table">
+      <thead><tr><th>指纹</th><th>IP</th><th class="num">次数</th><th>首次</th><th>最近</th></tr></thead>
+      <tbody>
+        <% @activations.each do |activation| %>
+          <tr>
+            <td class="mono dim"><%= activation.fingerprint.first(12) %>…</td>
+            <td class="mono"><%= activation.ip %></td>
+            <td class="num"><%= activation.hits %></td>
+            <td class="dim"><%= format_time(activation.first_seen_at) %></td>
+            <td class="dim"><%= format_time(activation.last_seen_at) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</section>
+
+<section class="panel">
+  <div class="panel-head"><h2>操作记录</h2></div>
+  <% if @events.empty? %>
+    <p class="empty">还没有记录。</p>
+  <% else %>
+    <%= render "shared/event_table", events: @events %>
+  <% end %>
+</section>

@@ -1,0 +1,47 @@
+<% content_for :title, "套餐" %>
+<% content_for :actions do %>
+  <%= link_to "新建套餐", new_plan_path, class: "btn", data: { tone: "primary", size: "sm" } %>
+<% end %>
+
+<p class="note">
+  套餐只决定<strong>默认值</strong>：每枚授权都可以逐项覆盖功能位、并发和镜头上限。
+  改这里会影响所有「跟随套餐」的授权，下次联网复核时生效。
+</p>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>套餐</th>
+      <th>功能位</th>
+      <th class="num">并发</th>
+      <th class="num">镜头上限</th>
+      <th class="num">默认时长</th>
+      <th class="num">授权数</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @plans.each do |plan| %>
+      <tr>
+        <td>
+          <strong><%= plan.name %></strong>
+          <div class="dim small mono"><%= plan.code %></div>
+        </td>
+        <td>
+          <span class="feature-tags">
+            <% plan.normalized_features.each do |key, on| %>
+              <span class="tag" data-on="<%= on %>"><%= plan_feature_label(key) %></span>
+            <% end %>
+          </span>
+        </td>
+        <td class="num"><%= plan.max_concurrent %></td>
+        <td class="num"><%= plan.max_shots %></td>
+        <td class="num dim"><%= plan.duration_days %> 天</td>
+        <td class="num"><%= plan.licenses.count %></td>
+        <td class="num">
+          <%= link_to "编辑", edit_plan_path(plan), class: "link" %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

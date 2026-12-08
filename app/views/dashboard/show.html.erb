@@ -1,0 +1,116 @@
+<% content_for :title, "概览" %>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <span>客户</span>
+    <strong><%= @account_count %></strong>
+    <small>个注册账号</small>
+  </div>
+  <div class="kpi" data-tone="ok">
+    <span>有效授权</span>
+    <strong><%= @active_license_count %></strong>
+    <small>当前可用</small>
+  </div>
+  <div class="kpi" data-tone="<%= @expiring_count.positive? ? "warn" : nil %>">
+    <span>14 天内到期</span>
+    <strong><%= @expiring_count %></strong>
+    <small>建议提前联系续费</small>
+  </div>
+  <div class="kpi">
+    <span>本月撤销</span>
+    <strong><%= @revoked_this_month %></strong>
+    <small>退款 / 违规</small>
+  </div>
+  <div class="kpi">
+    <span>24 小时校验</span>
+    <strong><%= @verifies_24h %></strong>
+    <small>插件联网复核次数</small>
+  </div>
+</div>
+
+<div class="split">
+  <section class="panel">
+    <div class="panel-head">
+      <h2>即将到期</h2>
+      <%= link_to "全部授权 →", licenses_path(state: "active"), class: "link" %>
+    </div>
+    <% if @expiring.empty? %>
+      <p class="empty">未来 14 天没有到期的授权。</p>
+    <% else %>
+      <table class="table">
+        <thead>
+          <tr><th>客户</th><th>套餐</th><th>到期</th><th class="num">剩余</th></tr>
+        </thead>
+        <tbody>
+          <% @expiring.each do |license| %>
+            <tr>
+              <td><%= link_to license.account.name, account_path(license.account), class: "link" %></td>
+              <td><span class="tag"><%= license.plan.name %></span></td>
+              <td class="mono dim"><%= format_date(license.expires_at) %></td>
+              <td class="num">
+                <span class="badge" data-state="<%= license.days_left <= 7 ? 'expired' : 'active' %>">
+                  <%= license.days_left %> 天
+                </span>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% end %>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2>最近事件</h2>
+      <%= link_to "全部 →", events_path, class: "link" %>
+    </div>
+    <% if @recent_events.empty? %>
+      <p class="empty">还没有任何操作记录。</p>
+    <% else %>
+      <ul class="timeline">
+        <% @recent_events.each do |row| %>
+          <% event = row[:event] %>
+          <li>
+            <span class="dot" data-kind="<%= event.kind %>"></span>
+            <span class="timeline-body">
+              <strong><%= event.label %><% if row[:count] > 1 %><span class="dim"> ×<%= row[:count] %></span><% end %></strong>
+              <span class="dim"><%= event.license.account.name if event.license %></span>
+              <% if event.note.present? %><span class="dim">· <%= event.note %></span><% end %>
+            </span>
+            <time class="dim"><%= distance_of_time(row[:last].created_at) %></time>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2>最近签发</h2>
+    <%= link_to "签发新授权", new_license_path, class: "btn", data: { tone: "primary", size: "sm" } %>
+  </div>
+  <% if @recent_licenses.empty? %>
+    <p class="empty">还没有授权码。先 <%= link_to "建一个客户", new_account_path, class: "link" %>，再签发授权。</p>
+  <% else %>
+    <table class="table">
+      <thead>
+        <tr><th>客户</th><th>授权码</th><th>套餐</th><th>状态</th><th>到期</th><th class="num">校验</th></tr>
+      </thead>
+      <tbody>
+        <% @recent_licenses.each do |license| %>
+          <tr>
+            <td><%= link_to license.account.name, license_path(license), class: "link" %></td>
+            <td class="mono dim"><%= license.masked_key %></td>
+            <td><span class="tag"><%= license.plan.name %></span></td>
+            <td>
+              <span class="badge" data-state="<%= license.state %>"><%= license.state_label %></span>
+            </td>
+            <td class="mono dim"><%= format_date(license.expires_at) %></td>
+            <td class="num dim"><%= license.verify_count %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</section>

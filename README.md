@@ -36,8 +36,12 @@ Rails 7.2 + MySQL。
 
 ## 快速开始（本地）
 
+Ruby 3.2.1 / Rails 7.2.4 / MySQL 5.7.20 已验证可用。依赖装在项目内 `vendor/bundle`，
+不污染全局 gem。
+
 ```bash
-# 1. 依赖（macOS + Homebrew MySQL 5.7 客户端的情况）
+# 1. 依赖（macOS + Homebrew mysql-client@5.7 时才需要那行 build 配置；
+#    装了 libmysqlclient-dev 的 Linux 上直接 bundle install 即可）
 bundle config build.mysql2 --with-mysql-config="$(brew --prefix mysql-client@5.7)/bin/mysql_config"
 bundle install
 
